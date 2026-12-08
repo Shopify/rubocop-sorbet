@@ -8,6 +8,7 @@ module RuboCop
       class ForbidTUnsafeTest < ::Minitest::Test
         MSG = "Do not use `T.unsafe`."
         T_LET_MSG = "Do not use `T.let(..., T.untyped)`; it is equivalent to `T.unsafe`."
+        T_CAST_MSG = "Do not use `T.cast(..., T.untyped)`; it is equivalent to `T.unsafe`."
 
         def test_adds_offense_when_using_t_let_with_t_untyped
           @cop = target_cop.new(cop_config("AutocorrectToRBS" => false))
@@ -27,6 +28,61 @@ module RuboCop
           RUBY
 
           assert_no_corrections
+        end
+
+        def test_adds_offense_when_using_t_cast_with_t_untyped
+          @cop = target_cop.new(cop_config("AutocorrectToRBS" => false))
+
+          assert_offense(<<~RUBY)
+            T.cast(foo, T.untyped)
+            ^^^^^^^^^^^^^^^^^^^^^^ #{T_CAST_MSG}
+
+            x = T.cast(foo, T.untyped)
+                ^^^^^^^^^^^^^^^^^^^^^^ #{T_CAST_MSG}
+
+            consume(T.cast(foo, T.untyped))
+                    ^^^^^^^^^^^^^^^^^^^^^^ #{T_CAST_MSG}
+
+            @foo = T.cast(foo, T.untyped)
+                   ^^^^^^^^^^^^^^^^^^^^^^ #{T_CAST_MSG}
+          RUBY
+
+          assert_no_corrections
+        end
+
+        def test_does_not_add_offense_when_t_cast_uses_a_type_other_than_t_untyped
+          @cop = target_cop.new(cop_config("AutocorrectToRBS" => true))
+
+          assert_no_offenses(<<~RUBY)
+            T.cast(foo, Integer)
+            T.cast(foo, T.nilable(Integer))
+            T.cast(foo, T::Array[T.untyped])
+          RUBY
+        end
+
+        def test_autocorrects_t_cast_with_t_untyped_to_an_rbs_untyped_assertion_when_enabled
+          @cop = target_cop.new(cop_config("AutocorrectToRBS" => true))
+
+          assert_offense(<<~RUBY)
+            T.cast(foo, T.untyped)
+            ^^^^^^^^^^^^^^^^^^^^^^ #{T_CAST_MSG}
+
+            x = T.cast(foo, T.untyped)
+                ^^^^^^^^^^^^^^^^^^^^^^ #{T_CAST_MSG}
+
+            consume(T.cast(foo, T.untyped))
+                    ^^^^^^^^^^^^^^^^^^^^^^ #{T_CAST_MSG}
+          RUBY
+
+          assert_correction(<<~RUBY)
+            foo #: as untyped
+
+            x = foo #: as untyped
+
+            consume(
+              foo #: as untyped
+            )
+          RUBY
         end
 
         def test_adds_offense_when_t_let_is_the_only_expression_in_the_file

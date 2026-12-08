@@ -295,7 +295,7 @@ Sorbet/ForbidTTypeAlias:
   VersionChanged: '0.17.1'
 
 Sorbet/ForbidTUnsafe:
-  Description: 'Forbid usage of T.unsafe and the equivalent T.let(..., T.untyped).'
+  Description: 'Forbid usage of T.unsafe and the equivalent T.let / T.cast to T.untyped.'
   Enabled: false
   AutocorrectToRBS: false
   SafeAutoCorrect: false
