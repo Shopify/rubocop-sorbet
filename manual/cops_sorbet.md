@@ -1084,9 +1084,15 @@ AutocorrectToRBS | `false` | Boolean
 
 Enabled by default | Safe | Supports autocorrection | VersionAdded | VersionChanged
 --- | --- | --- | --- | ---
-Disabled | Yes | Yes (Unsafe) | 0.7.0 | 0.16.0
+Disabled | Yes | Yes (Unsafe) | 0.7.0 | <<next>>
 
-Disallows using `T.unsafe` anywhere.
+Disallows using `T.unsafe` anywhere, as well as `T.let(foo, T.untyped)` and
+`T.cast(foo, T.untyped)`, which are equivalent.
+
+`T.let(foo, T.untyped)` is allowed as the value of an instance variable, class variable, global
+variable or constant assignment, because that is how Sorbet declares the type of those and
+`T.unsafe` cannot do so.
+
 Set `AutocorrectToRBS: true` to replace supported calls with RBS inline comments.
 
 ### Examples
@@ -1094,9 +1100,14 @@ Set `AutocorrectToRBS: true` to replace supported calls with RBS inline comments
 ```ruby
 # bad
 T.unsafe(foo)
+T.let(foo, T.untyped)
+T.cast(foo, T.untyped)
 
 # good
 foo #: as untyped
+
+# good, declares the type of the instance variable
+@foo = T.let(foo, T.untyped)
 ```
 
 ### Configurable attributes
